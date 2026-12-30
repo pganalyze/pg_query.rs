@@ -43,8 +43,7 @@ fn parse_inner(statement: &str, parser_options: ParserOptions) -> Result<ParseRe
     let input = CString::new(statement)?;
     let result = unsafe { pg_query_parse_protobuf_opts(input.as_ptr(), parser_options.bits()) };
     let parse_result = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Parse(message))
+        Err(Error::Parse(unsafe { ParseError::from_raw(result.error) }))
     } else {
         let data = unsafe { std::slice::from_raw_parts(result.parse_tree.data as *const u8, result.parse_tree.len as usize) };
         let stderr = unsafe { CStr::from_ptr(result.stderr_buffer) }.to_string_lossy().to_string();
@@ -114,8 +113,7 @@ pub fn deparse(protobuf: &protobuf::ParseResult, options: DeparseOptions) -> Res
     let result = unsafe { pg_query_deparse_protobuf_opts(protobuf, opts) };
 
     let deparse_result = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Parse(message))
+        Err(Error::Parse(unsafe { ParseError::from_raw(result.error) }))
     } else {
         let query = unsafe { CStr::from_ptr(result.query) }.to_string_lossy().to_string();
         Ok(query)
@@ -191,8 +189,7 @@ pub fn normalize(statement: &str) -> Result<String> {
     let input = CString::new(statement)?;
     let result = unsafe { pg_query_normalize(input.as_ptr()) };
     let normalized_query = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Parse(message))
+        Err(Error::Parse(unsafe { ParseError::from_raw(result.error) }))
     } else {
         let n = unsafe { CStr::from_ptr(result.normalized_query) };
         Ok(n.to_string_lossy().to_string())
@@ -250,8 +247,7 @@ fn fingerprint_inner(statement: &str, parser_options: ParserOptions, fingerprint
     let input = CString::new(statement)?;
     let result = unsafe { pg_query_fingerprint_opts(input.as_ptr(), parser_options.bits(), fingerprint_options.bits()) };
     let fingerprint = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Parse(message))
+        Err(Error::Parse(unsafe { ParseError::from_raw(result.error) }))
     } else {
         let hex = unsafe { CStr::from_ptr(result.fingerprint_str) };
         Ok(Fingerprint { value: result.fingerprint, hex: hex.to_string_lossy().to_string() })
@@ -282,8 +278,7 @@ pub fn parse_plpgsql(stmt: &str) -> Result<serde_json::Value> {
     let input = CString::new(stmt)?;
     let result = unsafe { pg_query_parse_plpgsql(input.as_ptr()) };
     let structure = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Parse(message))
+        Err(Error::Parse(unsafe { ParseError::from_raw(result.error) }))
     } else {
         let raw = unsafe { CStr::from_ptr(result.plpgsql_funcs) };
         serde_json::from_str(&raw.to_string_lossy()).map_err(|e| Error::InvalidJson(e.to_string()))

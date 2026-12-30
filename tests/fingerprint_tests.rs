@@ -1,7 +1,7 @@
 #![allow(non_snake_case)]
 #![cfg(test)]
 
-use pg_query::{fingerprint, Error, FingerprintOptions, ParserOptions};
+use pg_query::{fingerprint, FingerprintOptions, ParserOptions};
 
 #[test]
 fn it_can_fingerprint_a_simple_statement() {
@@ -12,7 +12,7 @@ fn it_can_fingerprint_a_simple_statement() {
 #[test]
 fn it_will_error_on_invalid_input() {
     let error = fingerprint("CREATE RANDOM ix_test ON contacts.person;", 0, 0).err().unwrap();
-    assert_eq!(error, Error::Parse("syntax error at or near \"RANDOM\"".into()));
+    assert_eq!(error.to_string(), "Invalid statement: syntax error at or near \"RANDOM\"");
 }
 
 #[test]

@@ -4,7 +4,7 @@
 #[cfg(test)]
 use itertools::sorted;
 
-use pg_query::{summary, Error, FilterColumn};
+use pg_query::{summary, FilterColumn};
 
 #[macro_use]
 mod support;
@@ -61,10 +61,10 @@ fn it_parses_query_with_nested_select_where() {
 #[test]
 fn it_handles_errors() {
     let error = summary("CREATE RANDOM ix_test ON contacts.person;", 0, -1).err().unwrap();
-    assert_eq!(error, Error::Parse("syntax error at or near \"RANDOM\"".into()));
+    assert_eq!(error.to_string(), "Invalid statement: syntax error at or near \"RANDOM\"");
 
     let error = summary("SELECT 'ERR", 0, -1).err().unwrap();
-    assert_eq!(error, Error::Parse("unterminated quoted string at or near \"'ERR\"".into()));
+    assert_eq!(error.to_string(), "Invalid statement: unterminated quoted string at or near \"'ERR\"");
 }
 
 #[test]
@@ -306,7 +306,7 @@ fn it_parses_CREATE_TABLE_AS() {
 #[test]
 fn it_fails_to_parse_CREATE_TABLE_WITH_OIDS() {
     let error = summary("CREATE TABLE test (a int4) WITH OIDS", 0, -1).err().unwrap();
-    assert_eq!(error, Error::Parse("syntax error at or near \"OIDS\"".to_string()));
+    assert_eq!(error.to_string(), "Invalid statement: syntax error at or near \"OIDS\"");
 }
 
 #[test]
