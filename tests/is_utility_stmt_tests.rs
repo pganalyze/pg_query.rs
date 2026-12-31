@@ -1,11 +1,11 @@
 #![cfg(test)]
 
-use pg_query::{is_utility_stmt, Error};
+use pg_query::is_utility_stmt;
 
 #[test]
 fn it_will_error_on_invalid_input() {
     let error = is_utility_stmt("SELECT !").err().unwrap();
-    assert_eq!(error, Error::IsUtility("syntax error at end of input".into()));
+    assert_eq!(error.to_string(), "Error determining utility statements: syntax error at end of input");
 }
 
 #[test]

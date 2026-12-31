@@ -1,7 +1,7 @@
 #![allow(non_snake_case)]
 #![cfg(test)]
 
-use pg_query::{normalize, Error};
+use pg_query::normalize;
 
 #[test]
 fn it_normalizes_simple_query() {
@@ -18,7 +18,7 @@ fn it_normalizes_IN() {
 #[test]
 fn it_errors_on_invalid_input() {
     let error = normalize("CREATE RANDOM ix_test ON contacts.person;").err().unwrap();
-    assert_eq!(error, Error::Parse("syntax error at or near \"RANDOM\"".into()));
+    assert_eq!(error.to_string(), "Invalid statement: syntax error at or near \"RANDOM\"");
 }
 
 #[test]

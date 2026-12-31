@@ -24,10 +24,29 @@ fn it_parses_simple_query() {
 #[test]
 fn it_handles_errors() {
     let error = parse("CREATE RANDOM ix_test ON contacts.person;", 0).err().unwrap();
-    assert_eq!(error, Error::Parse("syntax error at or near \"RANDOM\"".into()));
+    assert_eq!(error.to_string(), "Invalid statement: syntax error at or near \"RANDOM\"");
 
     let error = parse("SELECT 'ERR", 0).err().unwrap();
-    assert_eq!(error, Error::Parse("unterminated quoted string at or near \"'ERR\"".into()));
+    assert_eq!(error.to_string(), "Invalid statement: unterminated quoted string at or near \"'ERR\"");
+}
+
+#[test]
+fn it_reports_error_details() {
+    let error = cast!(parse("SELECT 1 FROM WHERE", 0).err().unwrap(), Error::Parse);
+    assert_eq!(error.message, "syntax error at or near \"WHERE\"");
+    assert_eq!(error.funcname.as_deref(), Some("scanner_yyerror"));
+    assert_eq!(error.filename.as_deref(), Some("scan.l"));
+    assert!(error.lineno > 0);
+    assert_eq!(error.cursorpos, Some(15));
+    assert_eq!(error.context, None);
+}
+
+#[test]
+fn it_counts_the_error_position_in_characters() {
+    let query = "SELECT 'é😀' FROM WHERE";
+    let error = cast!(parse(query, 0).err().unwrap(), Error::Parse);
+    let position = error.cursorpos.unwrap();
+    assert_eq!(query.chars().skip(position - 1).collect::<String>(), "WHERE");
 }
 
 #[test]
@@ -457,7 +476,7 @@ fn it_parses_CREATE_TABLE_AS() {
 #[test]
 fn it_fails_to_parse_CREATE_TABLE_WITH_OIDS() {
     let error = parse("CREATE TABLE test (a int4) WITH OIDS", 0).err().unwrap();
-    assert_eq!(error, Error::Parse("syntax error at or near \"OIDS\"".to_string()));
+    assert_eq!(error.to_string(), "Invalid statement: syntax error at or near \"OIDS\"");
 }
 
 #[test]
