@@ -20,14 +20,14 @@ pub enum Error {
     #[error("Invalid pointer")]
     InvalidPointer,
     #[error("Error scanning: {0}")]
-    Scan(String),
+    Scan(ParseError),
     #[error("Error determining utility statements: {0}")]
-    IsUtility(String),
+    IsUtility(ParseError),
     #[error("Error splitting: {0}")]
-    Split(String),
+    Split(ParseError),
 }
 
-/// Details of an error reported by the Postgres parser.
+/// Details of an error reported by libpg_query.
 ///
 /// # Example
 ///

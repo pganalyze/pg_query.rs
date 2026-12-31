@@ -150,8 +150,7 @@ pub fn deparse_comments_for_query(query: &str) -> Result<Vec<DeparseComment>> {
     let input = CString::new(query)?;
     let result = unsafe { pg_query_deparse_comments_for_query(input.as_ptr()) };
     let comments = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Scan(message))
+        Err(Error::Scan(unsafe { ParseError::from_raw(result.error) }))
     } else {
         let comments = if result.comment_count == 0 {
             Vec::new()
@@ -302,15 +301,14 @@ pub fn parse_plpgsql(stmt: &str) -> Result<serde_json::Value> {
 /// ```rust
 /// let query = "select 1; this statement is not sql; select 2;";
 /// let result = pg_query::split_with_parser(query);
-/// let err = r#"syntax error at or near "this""#;
-/// assert_eq!(result, Err(pg_query::Error::Split(err.to_string())));
+/// let err = r#"Error splitting: syntax error at or near "this""#;
+/// assert_eq!(result.err().unwrap().to_string(), err);
 /// ```
 pub fn split_with_parser(query: &str) -> Result<Vec<&str>> {
     let input = CString::new(query)?;
     let result = unsafe { pg_query_split_with_parser(input.as_ptr()) };
     let split_result = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Split(message))
+        Err(Error::Split(unsafe { ParseError::from_raw(result.error) }))
     } else {
         let n_stmts = result.n_stmts as usize;
         let mut statements = Vec::with_capacity(n_stmts);
@@ -354,8 +352,7 @@ pub fn scan(sql: &str) -> Result<protobuf::ScanResult> {
     let input = CString::new(sql)?;
     let result = unsafe { pg_query_scan(input.as_ptr()) };
     let scan_result = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Scan(message))
+        Err(Error::Scan(unsafe { ParseError::from_raw(result.error) }))
     } else {
         let data = unsafe { std::slice::from_raw_parts(result.pbuf.data as *const u8, result.pbuf.len as usize) };
         protobuf::ScanResult::decode(data).map_err(Error::Decode)
@@ -382,8 +379,7 @@ pub fn scan_tokens(sql: &str) -> Result<Vec<protobuf::ScanToken>> {
     let input = CString::new(sql)?;
     let result = unsafe { pg_query_scan_tokens(input.as_ptr()) };
     let tokens = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Scan(message))
+        Err(Error::Scan(unsafe { ParseError::from_raw(result.error) }))
     } else {
         Ok(unsafe { std::slice::from_raw_parts(result.tokens, result.n_tokens as usize) }
             .iter()
@@ -415,8 +411,7 @@ pub fn is_utility_stmt(query: &str) -> Result<Vec<bool>> {
     let input = CString::new(query)?;
     let result = unsafe { pg_query_is_utility_stmt(input.as_ptr()) };
     let utilities = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::IsUtility(message))
+        Err(Error::IsUtility(unsafe { ParseError::from_raw(result.error) }))
     } else {
         Ok(unsafe { std::slice::from_raw_parts(result.items, result.length as usize) }.to_vec())
     };
@@ -439,8 +434,7 @@ pub fn split_with_scanner(query: &str) -> Result<Vec<&str>> {
     let input = CString::new(query)?;
     let result = unsafe { pg_query_split_with_scanner(input.as_ptr()) };
     let split_result = if !result.error.is_null() {
-        let message = unsafe { CStr::from_ptr((*result.error).message) }.to_string_lossy().to_string();
-        Err(Error::Split(message))
+        Err(Error::Split(unsafe { ParseError::from_raw(result.error) }))
     } else {
         // don't use result.stderr_buffer since it appears unused unless
         // libpg_query is compiled with DEBUG defined.

@@ -14,7 +14,8 @@ fn it_scans_a_minimal_query() {
 #[test]
 fn it_will_error_on_invalid_input() {
     let error = scan_tokens("SELECT 'unterminated").err().unwrap();
-    assert!(matches!(error, Error::Scan(_)), "unexpected error: {:?}", error);
+    let Error::Scan(error) = error else { panic!("unexpected error: {error:?}") };
+    assert_eq!(error.cursorpos, Some(8));
 }
 
 #[test]
